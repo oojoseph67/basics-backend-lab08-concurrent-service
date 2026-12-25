@@ -1,0 +1,62 @@
+LABORATORY WORK 8 — CONCURRENT DATA PROCESSING SERVICE
+========================================================
+
+Repository: https://github.com/oojoseph67/basics-backend-lab08-concurrent-service
+Initial code commit: e6f5158
+
+WHAT WAS BUILT
+--------------
+Ktor service that aggregates three simulated remote calls concurrently using
+Kotlin coroutines:
+- `com.example.concurrent.Models` — UserProfile, Order, Recommendation,
+  UserDashboard
+- `ExternalServices` — fetchUserProfile (500 ms), fetchOrders (800 ms),
+  fetchRecommendations (600 ms)
+- `DashboardService` — `coroutineScope { async ... await }` for one user, and
+  `getMultipleDashboards` fetching several users concurrently
+- `DashboardRoutes` — GET /api/dashboard/{userId} (400 for invalid id)
+- `Benchmark.kt` — measures sequential vs concurrent execution
+- `Application.kt` — Ktor server on port 8080
+
+HOW TO RUN BENCHMARK
+--------------------
+    ./gradlew -q benchmark --console=plain
+
+Observed result (screenshot 01):
+    Sequential baseline:      1983 ms   (500 + 800 + 600)
+    Concurrent user 1:         846 ms   (bounded by slowest call, 800 ms)
+    5 users concurrently:      813 ms
+
+Earlier verification run: 1963 ms / 816 ms / 813 ms.
+Total spent for user 1: 99.99 + 149.50 + 25.00 = 274.49.
+
+HOW TO RUN SERVER
+-----------------
+    ./gradlew run
+    curl http://localhost:8080/api/dashboard/1
+Verified: HTTP 200 in ~0.86 s; /api/dashboard/abc -> HTTP 400.
+
+SCREENSHOTS (IntelliJ window only)
+----------------------------------
+- screenshots/01-benchmark.png     — DashboardService.kt open; terminal shows
+  sequential (~1.98 s) vs concurrent (~0.85 s) and 5-user batch (~0.81 s).
+- screenshots/02-dashboard-api.png — GET /api/dashboard/1 JSON payload with
+  profile, 3 orders, recommendations and totalSpent; invalid id returns 400.
+
+DELIVERABLES CHECKLIST
+----------------------
+[x] Models for profile/orders/recommendations/dashboard
+[x] Simulated external services with 500/800/600 ms delays
+[x] Concurrent aggregation with async/await
+[x] Performance benchmark + multi-user batch
+[x] REST endpoint GET /api/dashboard/{userId}
+[x] Screenshots of benchmark and API response (IntelliJ window only)
+[x] README.md and notes.txt
+[x] Public GitHub repository pushed
+
+DEVIATIONS / NOTES
+------------------
+- Added a separate `Benchmark.kt` main and a Gradle `benchmark` JavaExec task so
+  the sequential-vs-concurrent timing measurement is easy to reproduce.
+- Added `src/main/resources/logback.xml` for readable server logging.
+- No other deviations from the handout.
